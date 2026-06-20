@@ -4,9 +4,7 @@ import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import About from "./pages/About";
-import Mission from "./pages/Mission";
-import Vision from "./pages/Vision";
-import Contact from "./pages/Contact";
+
 
 import Dashboard from "./pages/admin/Dashboard";
 
@@ -23,12 +21,7 @@ function App() {
 
         <Route path="/about" element={<About />} />
 
-        <Route path="/mission" element={<Mission />} />
-
-        <Route path="/vision" element={<Vision />} />
-
-        <Route path="/contact" element={<Contact />} />
-
+        
         <Route path="/admin" element={<Dashboard />} />
 
       </Routes>

@@ -14,24 +14,14 @@ function Navbar() {
 
           <div className="flex items-center gap-6">
 
-            <Link to="/" className="hover:text-orange-500 transition">
-              Inicio
-            </Link>
 
-            <Link to="/about" className="hover:text-orange-500 transition">
-              Acerca de
-            </Link>
 
-            <Link to="/mission" className="hover:text-orange-500 transition">
-              Misión
-            </Link>
-
-            <Link to="/vision" className="hover:text-orange-500 transition">
-              Visión
-            </Link>
-
-            <Link to="/contact" className="hover:text-orange-500 transition">
-              Contacto
+            <Link to="/" className="hover:text-orange-500 transition">Inicio</Link>
+            <Link
+            to="/about"
+            className="hover:text-orange-500 transition"
+            >
+            Acerca de
             </Link>
 
             <Link
