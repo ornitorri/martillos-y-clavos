@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 function Dashboard() {
   const [producto, setProducto] = useState({
@@ -11,6 +13,23 @@ function Dashboard() {
   });
 
   const [productos, setProductos] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  const cargarProductos = async () => {
+    try {
+      const respuesta = await fetch(`${API_URL}/products`);
+      const data = await respuesta.json();
+      if (respuesta.ok) {
+        setProductos(data);
+      }
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  useEffect(() => {
+    cargarProductos();
+  }, []);
 
   const handleChange = (e) => {
     setProducto({
@@ -19,7 +38,7 @@ function Dashboard() {
     });
   };
 
-  const guardarProducto = (e) => {
+  const guardarProducto = async (e) => {
     e.preventDefault();
 
     if (
@@ -33,19 +52,65 @@ function Dashboard() {
       return;
     }
 
-    setProductos([...productos, producto]);
+    setLoading(true);
 
-    setProducto({
-      nombre: "",
-      descripcion: "",
-      cantidad: "",
-      marca: "",
-      precio: "",
-    });
+    try {
+      const respuesta = await fetch(`${API_URL}/products`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          ...producto,
+          cantidad: Number(producto.cantidad),
+          precio: Number(producto.precio),
+        }),
+      });
+
+      const data = await respuesta.json();
+
+      if (!respuesta.ok) {
+        alert(data.detail || "No se pudo guardar el producto");
+        return;
+      }
+
+      setProductos((prev) => [data, ...prev]);
+      setProducto({
+        nombre: "",
+        descripcion: "",
+        cantidad: "",
+        marca: "",
+        precio: "",
+      });
+      alert("Producto agregado correctamente");
+    } catch (error) {
+      console.error(error);
+      alert("No se pudo conectar con el servidor");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const eliminarProducto = (index) => {
-    setProductos(productos.filter((_, i) => i !== index));
+  const eliminarProducto = async (id) => {
+    const confirmado = window.confirm("¿De verdad quieres eliminar este producto?");
+    if (!confirmado) return;
+
+    try {
+      const respuesta = await fetch(`${API_URL}/products/${id}`, {
+        method: "DELETE",
+      });
+
+      if (!respuesta.ok) {
+        const data = await respuesta.json();
+        alert(data.detail || "No se pudo eliminar el producto");
+        return;
+      }
+
+      setProductos((prev) => prev.filter((item) => item.id !== id));
+    } catch (error) {
+      console.error(error);
+      alert("No se pudo eliminar el producto");
+    }
   };
 
   return (
@@ -65,13 +130,16 @@ function Dashboard() {
             📊 Panel Principal
           </Link>
 
-          <Link to="/" className="block hover:text-orange-500">
-            🏠 Inicio
-          </Link>
-
-          <Link to="/" className="block hover:text-orange-500">
+          <button
+            onClick={() => {
+              localStorage.removeItem("access_token");
+              localStorage.removeItem("user_name");
+              window.location.href = "/login";
+            }}
+            className="block text-left hover:text-orange-500"
+          >
             🚪 Salir
-          </Link>
+          </button>
 
         </nav>
 
@@ -190,9 +258,10 @@ function Dashboard() {
             />
 
             <button
-              className="bg-orange-500 text-white px-8 py-4 rounded-lg hover:bg-orange-600 transition"
+              disabled={loading}
+              className="bg-orange-500 text-white px-8 py-4 rounded-lg hover:bg-orange-600 transition disabled:opacity-60"
             >
-              Guardar Producto
+              {loading ? "Guardando..." : "Guardar Producto"}
             </button>
 
           </form>
@@ -254,7 +323,7 @@ function Dashboard() {
                     <td className="text-center">
 
                       <button
-                        onClick={() => eliminarProducto(index)}
+                        onClick={() => eliminarProducto(item.id)}
                         className="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600"
                       >
                         Eliminar

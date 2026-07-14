@@ -1,9 +1,12 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 function Login() {
+  const navigate = useNavigate();
   const [formData, setFormData] = useState({
-    correo: "",
+    username: "",
     password: "",
   });
 
@@ -12,6 +15,42 @@ function Login() {
       ...formData,
       [e.target.name]: e.target.value,
     });
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    try {
+      const respuesta = await fetch(`${API_URL}/login`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          username: formData.username,
+          password: formData.password,
+        }),
+      });
+
+      const data = await respuesta.json();
+
+      if (!respuesta.ok) {
+        alert(data.detail || "Credenciales inválidas");
+        return;
+      }
+
+      localStorage.setItem("access_token", data.access_token);
+      localStorage.setItem("user_name", formData.username);
+
+      if (formData.username === "admin" || formData.username === "admin@test.com") {
+        navigate("/admin");
+      } else {
+        navigate("/");
+      }
+    } catch (error) {
+      console.error(error);
+      alert("No se pudo conectar con el servidor");
+    }
   };
 
   return (
@@ -79,44 +118,47 @@ function Login() {
             Iniciar Sesión
           </h2>
 
-          <input
-            type="email"
-            name="correo"
-            placeholder="Correo"
-            value={formData.correo}
-            onChange={handleChange}
-            style={{
-              width: "100%",
-              padding: "12px",
-              marginBottom: "15px",
-            }}
-          />
+          <form onSubmit={handleSubmit}>
+            <input
+              type="text"
+              name="username"
+              placeholder="Usuario o correo"
+              value={formData.username}
+              onChange={handleChange}
+              style={{
+                width: "100%",
+                padding: "12px",
+                marginBottom: "15px",
+              }}
+            />
 
-          <input
-            type="password"
-            name="password"
-            placeholder="Contraseña"
-            value={formData.password}
-            onChange={handleChange}
-            style={{
-              width: "100%",
-              padding: "12px",
-              marginBottom: "15px",
-            }}
-          />
+            <input
+              type="password"
+              name="password"
+              placeholder="Contraseña"
+              value={formData.password}
+              onChange={handleChange}
+              style={{
+                width: "100%",
+                padding: "12px",
+                marginBottom: "15px",
+              }}
+            />
 
-          <button
-            style={{
-              width: "100%",
-              padding: "12px",
-              background: "#F97316",
-              color: "white",
-              border: "none",
-              cursor: "pointer",
-            }}
-          >
-            Ingresar
-          </button>
+            <button
+              type="submit"
+              style={{
+                width: "100%",
+                padding: "12px",
+                background: "#F97316",
+                color: "white",
+                border: "none",
+                cursor: "pointer",
+              }}
+            >
+              Ingresar
+            </button>
+          </form>
 
           <p
             style={{

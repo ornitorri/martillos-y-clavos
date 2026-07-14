@@ -20,8 +20,8 @@ function App() {
         <Route path="/register" element={<Register />} />
 
         <Route path="/about" element={<About />} />
+        <Route path="/catalogo" element={<Home />} />
 
-        
         <Route path="/admin" element={<Dashboard />} />
 
       </Routes>
