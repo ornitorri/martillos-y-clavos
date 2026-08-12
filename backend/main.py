@@ -3,12 +3,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 print("1 - Importando database")
 
-try:
-    from .database import Base, engine
-    from .routes import router
-except ImportError:
-    from database import Base, engine
-    from routes import router
+from database import Base, engine
+from routes import router
 
 print("2 - Importando routes")
 

@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 function Dashboard() {
+  const navigate = useNavigate();
   const [producto, setProducto] = useState({
     nombre: "",
     descripcion: "",
@@ -13,7 +14,21 @@ function Dashboard() {
   });
 
   const [productos, setProductos] = useState([]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [editingId, setEditingId] = useState(null);
   const [loading, setLoading] = useState(false);
+
+  const productosFiltrados = productos.filter((item) => {
+    const term = searchTerm.toLowerCase();
+    return (
+      item.nombre.toLowerCase().includes(term) ||
+      item.id.toString().includes(term)
+    );
+  });
+
+  const handleSearch = (e) => {
+    setSearchTerm(e.target.value);
+  };
 
   const cargarProductos = async () => {
     try {
@@ -55,8 +70,11 @@ function Dashboard() {
     setLoading(true);
 
     try {
-      const respuesta = await fetch(`${API_URL}/products`, {
-        method: "POST",
+      const method = editingId ? "PUT" : "POST";
+      const endpoint = editingId ? `${API_URL}/products/${editingId}` : `${API_URL}/products`;
+
+      const respuesta = await fetch(endpoint, {
+        method,
         headers: {
           "Content-Type": "application/json",
         },
@@ -74,7 +92,14 @@ function Dashboard() {
         return;
       }
 
-      setProductos((prev) => [data, ...prev]);
+      if (editingId) {
+        setProductos((prev) => prev.map((item) => (item.id === editingId ? data : item)));
+        alert("Producto actualizado correctamente");
+      } else {
+        setProductos((prev) => [data, ...prev]);
+        alert("Producto agregado correctamente");
+      }
+
       setProducto({
         nombre: "",
         descripcion: "",
@@ -82,13 +107,36 @@ function Dashboard() {
         marca: "",
         precio: "",
       });
-      alert("Producto agregado correctamente");
+      setEditingId(null);
     } catch (error) {
       console.error(error);
       alert("No se pudo conectar con el servidor");
     } finally {
       setLoading(false);
     }
+  };
+
+  const editarProducto = (item) => {
+    setProducto({
+      nombre: item.nombre,
+      descripcion: item.descripcion,
+      cantidad: item.cantidad.toString(),
+      marca: item.marca,
+      precio: item.precio.toString(),
+    });
+    setEditingId(item.id);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const cancelarEdicion = () => {
+    setProducto({
+      nombre: "",
+      descripcion: "",
+      cantidad: "",
+      marca: "",
+      precio: "",
+    });
+    setEditingId(null);
   };
 
   const eliminarProducto = async (id) => {
@@ -134,7 +182,7 @@ function Dashboard() {
             onClick={() => {
               localStorage.removeItem("access_token");
               localStorage.removeItem("user_name");
-              window.location.href = "/login";
+              navigate("/login", { replace: true });
             }}
             className="block text-left hover:text-orange-500"
           >
@@ -155,7 +203,7 @@ function Dashboard() {
 
         {/* Tarjetas */}
 
-        <div className="grid md:grid-cols-3 gap-8 mb-10">
+        <div className="grid md:grid-cols-4 gap-8 mb-10">
 
           <div className="bg-white rounded-xl shadow-lg p-8">
 
@@ -257,12 +305,23 @@ function Dashboard() {
               className="w-full border p-4 rounded-lg"
             />
 
+            <div className="flex flex-col gap-3">
             <button
               disabled={loading}
               className="bg-orange-500 text-white px-8 py-4 rounded-lg hover:bg-orange-600 transition disabled:opacity-60"
             >
-              {loading ? "Guardando..." : "Guardar Producto"}
+              {loading ? "Guardando..." : editingId ? "Actualizar Producto" : "Guardar Producto"}
             </button>
+            {editingId && (
+              <button
+                type="button"
+                onClick={cancelarEdicion}
+                className="bg-gray-300 text-gray-800 px-8 py-4 rounded-lg hover:bg-gray-400 transition"
+              >
+                Cancelar edición
+              </button>
+            )}
+          </div>
 
           </form>
 
@@ -272,73 +331,74 @@ function Dashboard() {
 
         <div className="bg-white rounded-xl shadow-lg p-8">
 
-          <h3 className="text-3xl font-bold mb-8 text-gray-800">
-            Productos Registrados
-          </h3>
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between mb-6">
+            <div>
+              <h3 className="text-3xl font-bold text-gray-800">
+                Productos Registrados
+              </h3>
+              <p className="text-sm text-gray-500 mt-1">
+                Vista admin con ID de producto y edición rápida.
+              </p>
+            </div>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <input
+                type="search"
+                value={searchTerm}
+                onChange={handleSearch}
+                placeholder="Buscar por nombre o id"
+                className="w-full md:w-80 border border-gray-300 rounded-full px-4 py-3 focus:outline-none focus:ring-2 focus:ring-orange-500"
+              />
+              <Link
+                to="/"
+                className="inline-flex items-center justify-center bg-gray-900 text-white px-5 py-3 rounded-full hover:bg-gray-700 transition"
+              >
+                Volver al inicio
+              </Link>
+            </div>
+          </div>
 
           <div className="overflow-x-auto">
-
             <table className="w-full">
-
               <thead>
-
                 <tr className="border-b">
-
+                  <th className="text-left p-3">ID</th>
                   <th className="text-left p-3">Nombre</th>
-
                   <th className="text-left p-3">Marca</th>
-
                   <th className="text-left p-3">Cantidad</th>
-
                   <th className="text-left p-3">Precio</th>
-
                   <th className="text-center p-3">Acciones</th>
-
                 </tr>
-
               </thead>
-
               <tbody>
-
-                {productos.map((item, index) => (
-
-                  <tr
-                    key={index}
-                    className="border-b hover:bg-gray-50"
-                  >
-
+                {productosFiltrados.map((item, index) => (
+                  <tr key={index} className="border-b hover:bg-gray-50">
+                    <td className="p-3">{item.id}</td>
                     <td className="p-3">{item.nombre}</td>
-
                     <td className="p-3">{item.marca}</td>
-
                     <td className="p-3">{item.cantidad}</td>
-
                     <td className="p-3">
-                      $
-                      {Number(item.precio).toLocaleString("es-CO", {
+                      $ {Number(item.precio).toLocaleString("es-CO", {
                         minimumFractionDigits: 2,
                       })}
                     </td>
-
-                    <td className="text-center">
-
+                    <td className="text-center flex flex-col gap-2 items-center justify-center">
+                      <button
+                        onClick={() => editarProducto(item)}
+                        className="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600"
+                      >
+                        Editar
+                      </button>
                       <button
                         onClick={() => eliminarProducto(item.id)}
                         className="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600"
                       >
                         Eliminar
                       </button>
-
                     </td>
-
                   </tr>
-
                 ))}
-
               </tbody>
-
             </table>
-
           </div>
 
         </div>

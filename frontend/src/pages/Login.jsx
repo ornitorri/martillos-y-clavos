@@ -160,18 +160,33 @@ function Login() {
             </button>
           </form>
 
-          <p
-            style={{
-              textAlign: "center",
-              marginTop: "20px",
-            }}
-          >
-            ¿No tienes cuenta?
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "20px" }}>
+            <button
+              type="button"
+              onClick={() => navigate("/", { replace: true })}
+              style={{
+                padding: "12px 20px",
+                background: "#e5e7eb",
+                color: "#111827",
+                border: "none",
+                borderRadius: "8px",
+                cursor: "pointer",
+              }}
+            >
+              Volver
+            </button>
 
-            <Link to="/register">
-              {" "}Regístrate
+            <Link
+              to="/register"
+              style={{
+                color: "#F97316",
+                fontWeight: "bold",
+                textDecoration: "none",
+              }}
+            >
+              Regístrate
             </Link>
-          </p>
+          </div>
         </div>
       </div>
     </div>

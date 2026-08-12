@@ -6,6 +6,7 @@ const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 function Home() {
   const [productos, setProductos] = useState([]);
+  const [searchTerm, setSearchTerm] = useState("");
 
   useEffect(() => {
     const cargarProductos = async () => {
@@ -22,6 +23,37 @@ function Home() {
 
     cargarProductos();
   }, []);
+
+  const filteredProductos = productos.filter((producto) =>
+    producto.nombre.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const handleSearch = (e) => {
+    setSearchTerm(e.target.value);
+  };
+
+  const agregarAlCarrito = async (producto) => {
+    try {
+      const respuesta = await fetch(`${API_URL}/cart`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ product_id: producto.id, amount: 1 }),
+      });
+
+      if (!respuesta.ok) {
+        const errorData = await respuesta.json();
+        throw new Error(errorData.detail || "Error al agregar al carrito");
+      }
+
+      window.dispatchEvent(new Event("cartUpdated"));
+      alert(`${producto.nombre} agregado al carrito`);
+    } catch (error) {
+      console.error(error);
+      alert("No se pudo agregar el producto al carrito.");
+    }
+  };
 
   return (
     <>
@@ -55,19 +87,35 @@ function Home() {
             Productos Disponibles
           </h2>
 
+          <div className="mb-8 flex justify-center">
+            <input
+              type="search"
+              value={searchTerm}
+              onChange={handleSearch}
+              placeholder="Buscar producto por nombre"
+              className="w-full max-w-xl border border-gray-300 rounded-full px-5 py-3 focus:outline-none focus:ring-2 focus:ring-orange-500"
+            />
+          </div>
+
           <div className="grid md:grid-cols-3 gap-8">
-            {productos.length === 0 ? (
+            {filteredProductos.length === 0 ? (
               <p className="col-span-full text-center text-gray-600">
-                No hay productos disponibles por el momento.
+                No hay productos disponibles que coincidan con la búsqueda.
               </p>
             ) : (
-              productos.map((producto) => (
+              filteredProductos.map((producto) => (
                 <div key={producto.id} className="bg-gray-100 p-8 rounded-xl shadow hover:shadow-xl transition">
                   <h3 className="text-2xl font-bold mb-3 text-gray-800">{producto.nombre}</h3>
                   <p className="text-gray-600 mb-3">{producto.descripcion}</p>
                   <p className="text-sm text-gray-500">Marca: {producto.marca}</p>
                   <p className="text-sm text-gray-500">Stock: {producto.cantidad}</p>
                   <p className="text-xl font-bold text-orange-500 mt-4">$ {Number(producto.precio).toLocaleString("es-CO")}</p>
+                  <button
+                    onClick={() => agregarAlCarrito(producto)}
+                    className="mt-6 w-full bg-orange-500 text-white py-3 rounded-lg hover:bg-orange-600 transition"
+                  >
+                    Agregar al carrito
+                  </button>
                 </div>
               ))
             )}

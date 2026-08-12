@@ -3,10 +3,8 @@ import os
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 
-DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    "mysql+pymysql://root:@localhost:3306/martillos_clavos",
-)
+DATABASE_URL = "mysql+pymysql://root:@localhost:3306/martillos_clavos"
+
 
 engine = create_engine(DATABASE_URL, pool_pre_ping=True)
 
